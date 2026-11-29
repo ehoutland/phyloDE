@@ -161,7 +161,10 @@ phyloMash <- function(object, phy, col_species = NULL, model = c("BM", "OUfixedR
   ## null correlation of the contrasts: depends on the gene through SE; use the average measurement variances
   CL <- L %*% diag(colMeans(SE^2) / mean(SE^2)) %*% t(L)
   V <- stats::cov2cor(CL)
-  data <- mashr::mash_set_data(Bhat, Shat, df = df, V = V)
+  ## the sampling errors are normal with the moderated standard errors: no df, since mash_set_data would then
+  ## rescale Shat to Bhat / z(t, df), making each contrast's sampling error grow with |Bhat / Shat| -- and between
+  ## species most of that ratio is drift, not sampling error
+  data <- mashr::mash_set_data(Bhat, Shat, V = V)
 
   ## covariance patterns in species space, mapped to the contrast space
   bi <- branchIndicators(phy, species)
@@ -256,8 +259,7 @@ phyloMash <- function(object, phy, col_species = NULL, model = c("BM", "OUfixedR
   data_fit <- data
   if (!is.null(fit_subset) && fit_subset < G) {
     sub <- sort(sample.int(G, fit_subset))
-    df_sub <- if (is.matrix(df)) df[sub, , drop = FALSE] else df
-    data_fit <- mashr::mash_set_data(Bhat[sub, , drop = FALSE], Shat[sub, , drop = FALSE], df = df_sub, V = data$V)
+    data_fit <- mashr::mash_set_data(Bhat[sub, , drop = FALSE], Shat[sub, , drop = FALSE], V = data$V)
   }
   g <- fit_mash_weights(data_fit, Ulist, grid, no_shift = c("null", names(tag)[tag == "none"]), pseudo = drift_prior, ...)
   m <- mashr::mash(data, g = g, fixg = TRUE, outputlevel = 2, verbose = FALSE)

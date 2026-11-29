@@ -105,7 +105,7 @@ speciesStats <- function(object, col_species = NULL, method = c("limma", "edgeR"
     M <- fit$coefficients[, seq_len(S), drop = FALSE]
     sq <- if (trend) limma::squeezeVar(fit$sigma^2, df = df_res, covariate = fit$Amean) else limma::squeezeVar(fit$sigma^2, df = df_res)
     s2post <- sq$var.post
-    df <- df_res + if (is.finite(sq$df.prior)) sq$df.prior else 0
+    df <- df_res + sq$df.prior                  # Inf when the variances are squeezed to the prior entirely
     se <- sqrt(s2post) * fit$stdev.unscaled[, seq_len(S), drop = FALSE]
     dropout <- M <= rep(apply(y, 1, min), S) + 1e-8
     dimnames(se) <- dimnames(dropout) <- dimnames(M)
